@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Short-Url | iMonetizeIt URL Shortener - Free Affiliate Link Shortener</title>
+    <meta name="description" content="Free URL Shortener for iMonetizeIt Affiliate Network SmartLink and CPA Marketing. Shorten affiliate links with custom domains, track clicks, and get analytics.">
+    <meta name="keywords" content="URL Shortener, iMonetizeIt, Affiliate Network, CPA Marketing, SmartLink, Link Shortener, Monir Hasan, Affiliate Marketing, Traffic Monetization, Short URL, Link Management, Click Tracking, Free URL Shortener, CPA Network, SmartLink Technology, Traffic Verification, High Payouts">
+    <meta name="author" content="Monir Hasan - Sales Manager & Affiliate Specialist at iMonetizeIt">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Open Graph / Social Media Meta Tags -->
+    <meta property="og:title" content="Short-Url | iMonetizeIt URL Shortener">
+    <meta property="og:description" content="Free URL Shortener for iMonetizeIt Affiliate Network SmartLink and CPA Marketing">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://imonetizeitbd.github.io/Short-Url/">
+    <meta property="og:image" content="https://monirimonetizeit.com/assets/images/profile.jpg">
+    <meta property="og:site_name" content="iMonetizeIt Short-Url">
+    
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Short-Url | iMonetizeIt URL Shortener">
+    <meta name="twitter:description" content="Free URL Shortener for iMonetizeIt Affiliate Network">
+    <meta name="twitter:image" content="https://monirimonetizeit.com/assets/images/profile.jpg">
+    <meta name="twitter:creator" content="@imonetizeitbd">
+    
+    <!-- Structured Data for SEO -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Short-Url | iMonetizeIt URL Shortener",
+        "description": "Free URL Shortener for iMonetizeIt Affiliate Network SmartLink and CPA Marketing",
+        "url": "https://imonetizeitbd.github.io/Short-Url/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "creator": {
+            "@type": "Person",
+            "name": "Monir Hasan",
+            "jobTitle": "Sales Manager & Affiliate Specialist",
+            "worksFor": {
+                "@type": "Organization",
+                "name": "iMonetizeIt Limited"
+            },
+            "sameAs": [
+                "https://monirimonetizeit.com/about.php",
+                "https://www.linkedin.com/in/imonetizeitbd/",
+                "https://github.com/imonetizeitbd"
+            ]
+        }
+    }
+    </script>
+    
+    <link rel="canonical" href="https://imonetizeitbd.github.io/Short-Url/">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="icon" href="https://monirimonetizeit.com/favicon.ico" type="image/x-icon">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-link"></i>
+                <h1>Short-Url</h1>
+                <span class="tagline">iMonetizeIt Affiliate Network</span>
+            </div>
+            <div class="domain-info">
+                <div class="domain-display">
+                    <i class="fas fa-globe"></i>
+                    <code id="currentDomain">http://xn--qeiqeiq9hq9h.rent-girls.online/</code>
+                </div>
+                <button class="btn-secondary" id="changeDomainBtn">
+                    <i class="fas fa-cog"></i> Change Domain
+                </button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="shortener-section">
+                <div class="card">
+                    <h2><i class="fas fa-magic"></i> Shorten Your URL</h2>
+                    <div class="form-group">
+                        <label for="originalUrl"><i class="fas fa-link"></i> Original URL</label>
+                        <input type="url" id="originalUrl" placeholder="https://example.com/your-long-affiliate-url" required>
+                        <div class="hint">Enter your affiliate link or any URL you want to shorten</div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group half">
+                            <label for="customAlias"><i class="fas fa-tag"></i> Custom Alias (Optional)</label>
+                            <input type="text" id="customAlias" placeholder="my-custom-link">
+                            <div class="hint">Leave empty for random alias</div>
+                        </div>
+                        <div class="form-group half">
+                            <label for="affiliateCode"><i class="fas fa-bullseye"></i> Affiliate Code (Optional)</label>
+                            <input type="text" id="affiliateCode" placeholder="IMONETIZEIT123">
+                            <div class="hint">For tracking affiliate performance</div>
+                        </div>
+                    </div>
+
+                    <div class="affiliate-options">
+                        <h3><i class="fas fa-chart-line"></i> Affiliate Options</h3>
+                        <div class="checkbox-group">
+                            <label class="checkbox">
+                                <input type="checkbox" id="enableTracking" checked>
+                                <span>Enable click tracking</span>
+                            </label>
+                            <label class="checkbox">
+                                <input type="checkbox" id="enableAnalytics">
+                                <span>Enable advanced analytics</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn-primary" id="shortenBtn">
+                            <i class="fas fa-bolt"></i> Shorten URL
+                        </button>
+                        <button class="btn-secondary" id="clearBtn">
+                            <i class="fas fa-broom"></i> Clear Fields
+                        </button>
+                    </div>
+
+                    <div class="result-section hidden" id="resultSection">
+                        <h3><i class="fas fa-check-circle"></i> Your Short URL is Ready!</h3>
+                        <div class="result-box">
+                            <div class="short-url-display">
+                                <code id="shortUrlResult">http://xn--qeiqeiq9hq9h.rent-girls.online/</code>
+                                <button class="btn-copy" id="copyBtn">
+                                    <i class="far fa-copy"></i> Copy
+                                </button>
+                            </div>
+                            <div class="url-stats">
+                                <div class="stat">
+                                    <i class="fas fa-eye"></i>
+                                    <span>Clicks: <strong id="clickCount">0</strong></span>
+                                </div>
+                                <div class="stat">
+                                    <i class="fas fa-calendar"></i>
+                                    <span>Created: <strong id="createdDate">Just now</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="history-section">
+                    <div class="card">
+                        <h2><i class="fas fa-history"></i> Recent URLs</h2>
+                        <div class="table-container">
+                            <table id="urlHistoryTable">
+                                <thead>
+                                    <tr>
+                                        <th>Short URL</th>
+                                        <th>Original URL</th>
+                                        <th>Clicks</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="urlHistoryBody">
+                                    <!-- URLs will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="no-data hidden" id="noHistoryMessage">
+                            <i class="fas fa-inbox"></i>
+                            <p>No URLs shortened yet. Start by shortening your first URL above!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-section">
+                <div class="card">
+                    <h2><i class="fas fa-chart-bar"></i> Click Analytics</h2>
+                    <div class="charts-container">
+                        <div class="chart-card">
+                            <h3><i class="fas fa-mouse-pointer"></i> Top URLs by Clicks</h3>
+                            <div class="top-urls-list" id="topUrlsList">
+                                <!-- Top URLs will be populated here -->
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <h3><i class="fas fa-chart-line"></i> Quick Stats</h3>
+                            <div class="quick-stats" id="quickStats">
+                                <div class="stat-card">
+                                    <i class="fas fa-link"></i>
+                                    <div class="stat-value" id="totalUrlsStat">0</div>
+                                    <div class="stat-label">Total URLs</div>
+                                </div>
+                                <div class="stat-card">
+                                    <i class="fas fa-mouse-pointer"></i>
+                                    <div class="stat-value" id="totalClicksStat">0</div>
+                                    <div class="stat-label">Total Clicks</div>
+                                </div>
+                                <div class="stat-card">
+                                    <i class="fas fa-bolt"></i>
+                                    <div class="stat-value" id="avgClicksStat">0</div>
+                                    <div class="stat-label">Avg Clicks</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3><i class="fas fa-info-circle"></i> About</h3>
+                    <p>Short-Url is a free URL shortener for iMonetizeIt Affiliate Network SmartLink and CPA tracking.</p>
+                </div>
+                <div class="footer-section">
+                    <h3><i class="fas fa-cogs"></i> Features</h3>
+                    <ul>
+                        <li><i class="fas fa-check"></i> Custom URL aliases</li>
+                        <li><i class="fas fa-check"></i> Affiliate tracking</li>
+                        <li><i class="fas fa-check"></i> Click analytics</li>
+                        <li><i class="fas fa-check"></i> Custom domains</li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3><i class="fas fa-shield-alt"></i> Stats</h3>
+                    <div class="stats">
+                        <p><i class="fas fa-link"></i> Total URLs: <span id="totalUrls">0</span></p>
+                        <p><i class="fas fa-mouse-pointer"></i> Total Clicks: <span id="totalClicks">0</span></p>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 Short-Url. Made for iMonetizeIt Affiliate Network.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Domain Configuration Modal -->
+    <div class="modal hidden" id="domainModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-globe"></i> Configure Domain</h3>
+                <button class="modal-close" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="domainInput"><i class="fas fa-link"></i> Custom Domain</label>
+                    <input type="text" id="domainInput" placeholder="xn--qeiqeiq9hq9h.rent-girls.online">
+                    <div class="hint">Enter your domain without http:// prefix</div>
+                </div>
+                <div class="form-group">
+                    <label for="protocolSelect"><i class="fas fa-shield-alt"></i> Protocol</label>
+                    <select id="protocolSelect">
+                        <option value="http://">HTTP</option>
+                        <option value="https://">HTTPS</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-primary" id="saveDomainBtn">Save Domain</button>
+                    <button class="btn-secondary" id="cancelDomainBtn">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

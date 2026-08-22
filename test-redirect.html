@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Redirect Page</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .test-link { background: #0073e6; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; display: inline-block; margin: 10px; }
+        .test-link:hover { background: #005bb5; }
+        .test-case { background: #f5f5f5; padding: 15px; margin: 10px 0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>URL Shortener Redirect Test</h1>
+    
+    <div class="test-case">
+        <h2>Test Redirect to Google</h2>
+        <p>This will test the redirect functionality with creator details animation:</p>
+        <a class="test-link" href="./#test-google">Test Redirect: ./#test-google</a>
+        <p>Should redirect to: https://www.google.com</p>
+    </div>
+    
+    <div class="test-case">
+        <h2>Test Your App</h2>
+        <p>Open the main URL shortener application:</p>
+        <a class="test-link" href="./index.html">Open URL Shortener App</a>
+    </div>
+    
+    <div class="test-case">
+        <h2>Test Direct Links</h2>
+        <p>Example short URLs you can create:</p>
+        <ul>
+            <li><code>https://yourusername.github.io/Short-Url/#my-affiliate</code></li>
+            <li><code>https://xn--qeiqeiq9hq9h.rent-girls.online/#custom-alias</code></li>
+            <li><code>https://184.73.111.247/#random-code</code> (AWS EC2)</li>
+        </ul>
+    </div>
+    
+    <div class="test-case">
+        <h2>What You'll See</h2>
+        <p>When someone clicks your short URL, they'll see:</p>
+        <ol>
+            <li>Beautiful loading animation with spinner</li>
+            <li>Countdown from 3 seconds</li>
+            <li>Your creator profile (Monir Hasan)</li>
+            <li>iMonetizeIt features showcase</li>
+            <li>Click tracking statistics</li>
+            <li>SEO-optimized meta tags</li>
+            <li>Automatic redirect to original URL</li>
+        </ol>
+    </div>
+    
+    <script>
+        // Pre-load some test data
+        localStorage.removeItem('shortUrls');
+        localStorage.removeItem('urlClicks');
+        
+        // Create test URL entry
+        const testUrls = [{
+            id: 'test-123',
+            originalUrl: 'https://www.google.com',
+            alias: 'test-google',
+            shortUrl: 'https://xn--qeiqeiq9hq9h.rent-girls.online/#test-google',
+            clicks: 0,
+            created: new Date().toISOString(),
+            trackingEnabled: true
+        }];
+        
+        const urlClicks = {
+            'test-google': 5
+        };
+        
+        localStorage.setItem('shortUrls', JSON.stringify(testUrls));
+        localStorage.setItem('urlClicks', JSON.stringify(urlClicks));
+        localStorage.setItem('totalClicks', '5');
+        
+        console.log('Test data loaded. Click the test link above to see redirect page.');
+    </script>
+</body>
+</html>
