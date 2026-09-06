@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://imonetizeitbd.github.io/Short-Url/sitemap.xml
