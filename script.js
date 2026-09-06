@@ -1,185 +1,235 @@
-// URL Shortener Application - Client Side Only
+/* ============================================================
+   Short-Url — Modern Client-Side URL Shortener
+   Features: shorten, custom alias, affiliate code, click tracking,
+   QR codes, search, JSON export, dark/light theme, redirect page.
+   ============================================================ */
+
 class UrlShortener {
     constructor() {
-        this.baseDomain = 'xn--qeiqeiq9hq9h.rent-girls.online';
-        this.protocol = 'https://';
+        this.baseDomain = localStorage.getItem('baseDomain') || 'imonetizeitbd.github.io/Short-Url';
+        this.protocol = localStorage.getItem('protocol') || 'https://';
         this.urls = JSON.parse(localStorage.getItem('shortUrls')) || [];
         this.totalClicks = parseInt(localStorage.getItem('totalClicks')) || 0;
-        
-        // Initialize URL click tracking
         this.urlClicks = JSON.parse(localStorage.getItem('urlClicks')) || {};
-        
+        this.searchQuery = '';
+
+        // Redirect mode must run before UI init
+        if (this.handleRedirect()) return;
+
         this.init();
     }
 
+    /* ---------- init ---------- */
     init() {
+        this.initTheme();
         this.setupEventListeners();
+        this.renderAll();
+    }
+
+    renderAll() {
         this.loadHistory();
         this.updateStats();
-        this.updateClickCounts();
-        this.initCharts();
+        this.generateTopUrls();
+        document.getElementById('currentDomain').textContent = `${this.protocol}${this.baseDomain}/`;
     }
 
+    /* ---------- theme ---------- */
+    initTheme() {
+        const saved = localStorage.getItem('theme') || 'dark';
+        document.documentElement.dataset.theme = saved;
+        this.updateThemeIcon(saved);
+    }
+
+    toggleTheme() {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem('theme', next);
+        this.updateThemeIcon(next);
+    }
+
+    updateThemeIcon(theme) {
+        const icon = document.querySelector('#themeToggleBtn i');
+        if (icon) icon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+    }
+
+    /* ---------- events ---------- */
     setupEventListeners() {
-        // Shorten button
-        document.getElementById('shortenBtn').addEventListener('click', () => this.shortenUrl());
-        
-        // Clear button
-        document.getElementById('clearBtn').addEventListener('click', () => this.clearFields());
-        
-        // Copy button
-        document.getElementById('copyBtn').addEventListener('click', () => this.copyShortUrl());
-        
-        // Domain configuration
-        document.getElementById('changeDomainBtn').addEventListener('click', () => this.showDomainModal());
-        document.getElementById('closeModalBtn').addEventListener('click', () => this.hideDomainModal());
-        document.getElementById('cancelDomainBtn').addEventListener('click', () => this.hideDomainModal());
-        document.getElementById('saveDomainBtn').addEventListener('click', () => this.saveDomain());
-        
-        // Enter key support
-        document.getElementById('originalUrl').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') this.shortenUrl();
+        const on = (id, ev, fn) => document.getElementById(id)?.addEventListener(ev, fn);
+
+        on('shortenBtn', 'click', () => this.shortenUrl());
+        on('clearBtn', 'click', () => this.clearFields());
+        on('copyBtn', 'click', () => this.copyShortUrl());
+        on('qrBtn', 'click', () => this.toggleQr());
+        on('themeToggleBtn', 'click', () => this.toggleTheme());
+        on('exportBtn', 'click', () => this.exportData());
+
+        on('changeDomainBtn', 'click', () => this.showDomainModal());
+        on('closeModalBtn', 'click', () => this.hideDomainModal());
+        on('cancelDomainBtn', 'click', () => this.hideDomainModal());
+        on('saveDomainBtn', 'click', () => this.saveDomain());
+
+        // Collapsible advanced options
+        on('optionsToggle', 'click', () => {
+            document.getElementById('optionsToggle').classList.toggle('open');
+            document.getElementById('advancedOptions').classList.toggle('open');
         });
-        
-        document.getElementById('customAlias').addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') this.shortenUrl();
+
+        // Live search
+        on('searchInput', 'input', (e) => {
+            this.searchQuery = e.target.value.toLowerCase().trim();
+            this.loadHistory();
         });
-        
-        // Handle URL clicks tracking
-        this.trackUrlClicks();
+
+        // Enter key submits
+        ['originalUrl', 'customAlias', 'affiliateCode'].forEach(id => {
+            on(id, 'keypress', (e) => { if (e.key === 'Enter') this.shortenUrl(); });
+        });
+
+        // Close modal on backdrop click / Escape
+        document.getElementById('domainModal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'domainModal') this.hideDomainModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') this.hideDomainModal();
+        });
     }
 
+    /* ---------- helpers ---------- */
     generateRandomAlias(length = 6) {
         const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-        let result = '';
-        for (let i = 0; i < length; i++) {
-            result += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return result;
+        return Array.from(crypto.getRandomValues(new Uint32Array(length)),
+            n => chars[n % chars.length]).join('');
     }
 
     isValidUrl(url) {
         try {
-            new URL(url);
-            return true;
-        } catch (_) {
-            return false;
-        }
+            const u = new URL(url);
+            return u.protocol === 'http:' || u.protocol === 'https:';
+        } catch { return false; }
     }
 
+    escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    truncateUrl(url, maxLength) {
+        return url.length <= maxLength ? url : url.substring(0, maxLength) + '…';
+    }
+
+    formatDate(dateString, short = false) {
+        const date = new Date(dateString);
+        return short ? date.toLocaleDateString() : date.toLocaleString();
+    }
+
+    /* ---------- shorten ---------- */
     shortenUrl() {
         const originalUrl = document.getElementById('originalUrl').value.trim();
         let customAlias = document.getElementById('customAlias').value.trim();
         const affiliateCode = document.getElementById('affiliateCode').value.trim();
         const enableTracking = document.getElementById('enableTracking').checked;
-        
-        // Validation
-        if (!originalUrl) {
-            this.showToast('Please enter a URL to shorten', 'error');
-            return;
-        }
-        
+
+        if (!originalUrl) return this.showToast('Please enter a URL to shorten', 'error');
         if (!this.isValidUrl(originalUrl)) {
-            this.showToast('Please enter a valid URL (include http:// or https://)', 'error');
-            return;
+            return this.showToast('Please enter a valid URL (include http:// or https://)', 'error');
         }
-        
-        // Generate or use custom alias
+
         if (!customAlias) {
-            customAlias = this.generateRandomAlias();
-            // Ensure alias is unique
-            while (this.urls.find(url => url.alias === customAlias)) {
-                customAlias = this.generateRandomAlias();
-            }
+            do { customAlias = this.generateRandomAlias(); }
+            while (this.urls.some(u => u.alias === customAlias));
         } else {
-            // Validate custom alias
-            if (!/^[a-zA-Z0-9-_]+$/.test(customAlias)) {
-                this.showToast('Custom alias can only contain letters, numbers, hyphens, and underscores', 'error');
-                return;
+            if (!/^[a-zA-Z0-9-_]{1,50}$/.test(customAlias)) {
+                return this.showToast('Alias: only letters, numbers, hyphens & underscores (max 50)', 'error');
             }
-            
-            // Check if alias already exists
-            if (this.urls.find(url => url.alias === customAlias)) {
-                this.showToast('This alias is already taken. Please choose another one.', 'error');
-                return;
+            if (this.urls.some(u => u.alias === customAlias)) {
+                return this.showToast('This alias is already taken. Please choose another one.', 'error');
             }
         }
-        
-        // Create short URL object
+
         const shortUrl = {
             id: Date.now().toString(),
-            originalUrl: originalUrl,
+            originalUrl,
             alias: customAlias,
             affiliateCode: affiliateCode || null,
             shortUrl: `${this.protocol}${this.baseDomain}/#${customAlias}`,
-            githubPagesUrl: `https://yourusername.github.io/Short-Url/#${customAlias}`,
             clicks: 0,
             created: new Date().toISOString(),
             trackingEnabled: enableTracking
         };
-        
-        // Add click tracking
-        if (!this.urlClicks[customAlias]) {
-            this.urlClicks[customAlias] = 0;
-        }
-        
-        // Add to storage
+
+        this.urlClicks[customAlias] = this.urlClicks[customAlias] || 0;
         this.urls.unshift(shortUrl);
         this.saveToStorage();
-        
-        // Update UI
+
         this.displayResult(shortUrl);
-        this.loadHistory();
-        this.updateStats();
-        
-        this.showToast('URL shortened successfully!', 'success');
+        this.renderAll();
+        this.showToast('URL shortened successfully! 🎉', 'success');
     }
 
     displayResult(urlData) {
         document.getElementById('shortUrlResult').textContent = urlData.shortUrl;
         document.getElementById('clickCount').textContent = urlData.clicks;
         document.getElementById('createdDate').textContent = this.formatDate(urlData.created);
-        
-        // Update domain display
-        document.getElementById('currentDomain').textContent = `${this.protocol}${this.baseDomain}/`;
-        
-        // Show result section
-        document.getElementById('resultSection').classList.remove('hidden');
-        
-        // Scroll to result
-        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('openBtn').href = urlData.shortUrl;
+        document.getElementById('qrWrap').classList.add('hidden');
+
+        const section = document.getElementById('resultSection');
+        section.classList.remove('hidden');
+        section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    /* ---------- QR ---------- */
+    toggleQr() {
+        const wrap = document.getElementById('qrWrap');
+        if (wrap.classList.contains('hidden')) {
+            const url = document.getElementById('shortUrlResult').textContent;
+            document.getElementById('qrImage').src =
+                `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+            wrap.classList.remove('hidden');
+        } else {
+            wrap.classList.add('hidden');
+        }
+    }
+
+    /* ---------- history ---------- */
     loadHistory() {
         const tbody = document.getElementById('urlHistoryBody');
         const noHistoryMessage = document.getElementById('noHistoryMessage');
-        
-        if (this.urls.length === 0) {
+
+        let list = this.urls;
+        if (this.searchQuery) {
+            list = list.filter(u =>
+                u.alias.toLowerCase().includes(this.searchQuery) ||
+                u.originalUrl.toLowerCase().includes(this.searchQuery) ||
+                (u.affiliateCode || '').toLowerCase().includes(this.searchQuery)
+            );
+        }
+
+        if (list.length === 0) {
             tbody.innerHTML = '';
             noHistoryMessage.classList.remove('hidden');
+            noHistoryMessage.querySelector('p').textContent = this.searchQuery
+                ? 'No links match your search.'
+                : 'No URLs shortened yet. Start by shortening your first URL above!';
             return;
         }
-        
         noHistoryMessage.classList.add('hidden');
-        
-        // Show only last 10 URLs
-        const recentUrls = this.urls.slice(0, 10);
-        
-        tbody.innerHTML = recentUrls.map(url => `
+
+        tbody.innerHTML = list.slice(0, 15).map(url => `
             <tr>
                 <td>
                     <div class="short-url-cell">
-                        <code title="${url.githubPagesUrl || url.shortUrl}">${url.shortUrl}</code>
-                        <div class="url-tooltip">GitHub Pages URL: ${url.githubPagesUrl || url.shortUrl}</div>
-                        <button class="btn-small btn-copy" onclick="shortener.copyToClipboard('${url.githubPagesUrl || url.shortUrl}')">
+                        <code title="${this.escapeHtml(url.shortUrl)}">${this.escapeHtml(url.shortUrl)}</code>
+                        <button class="btn-icon" onclick="shortener.copyToClipboard('${this.escapeHtml(url.shortUrl)}')" title="Copy">
                             <i class="far fa-copy"></i>
                         </button>
                     </div>
                 </td>
                 <td>
-                    <div class="original-url-cell">
-                        <span title="${url.originalUrl}">${this.truncateUrl(url.originalUrl, 40)}</span>
-                        ${url.affiliateCode ? `<span class="affiliate-badge">${url.affiliateCode}</span>` : ''}
+                    <div class="original-url-cell" title="${this.escapeHtml(url.originalUrl)}">
+                        ${this.escapeHtml(this.truncateUrl(url.originalUrl, 45))}
+                        ${url.affiliateCode ? `<span class="affiliate-badge">${this.escapeHtml(url.affiliateCode)}</span>` : ''}
                     </div>
                 </td>
                 <td>
@@ -191,10 +241,13 @@ class UrlShortener {
                 <td>${this.formatDate(url.created, true)}</td>
                 <td>
                     <div class="action-buttons">
-                        <button class="btn-action btn-view" onclick="shortener.viewDetails('${url.id}')" title="View Details">
+                        <button class="btn-icon" onclick="shortener.viewDetails('${url.id}')" title="Details">
                             <i class="fas fa-eye"></i>
                         </button>
-                        <button class="btn-action btn-delete" onclick="shortener.deleteUrl('${url.id}')" title="Delete">
+                        <button class="btn-icon" onclick="shortener.showQrFor('${url.id}')" title="QR code">
+                            <i class="fas fa-qrcode"></i>
+                        </button>
+                        <button class="btn-icon danger" onclick="shortener.deleteUrl('${url.id}')" title="Delete">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
@@ -203,182 +256,94 @@ class UrlShortener {
         `).join('');
     }
 
-    formatDate(dateString, short = false) {
-        const date = new Date(dateString);
-        if (short) {
-            return date.toLocaleDateString();
-        }
-        return date.toLocaleString();
+    showQrFor(urlId) {
+        const urlData = this.urls.find(u => u.id === urlId);
+        if (!urlData) return;
+        this.displayResult(urlData);
+        document.getElementById('qrImage').src =
+            `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(urlData.shortUrl)}`;
+        document.getElementById('qrWrap').classList.remove('hidden');
+        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
     }
 
-    truncateUrl(url, maxLength) {
-        if (url.length <= maxLength) return url;
-        return url.substring(0, maxLength) + '...';
-    }
-
+    /* ---------- clipboard ---------- */
     copyToClipboard(text) {
         navigator.clipboard.writeText(text)
             .then(() => this.showToast('Copied to clipboard!', 'success'))
-            .catch(err => {
-                console.error('Failed to copy:', err);
-                this.showToast('Failed to copy to clipboard', 'error');
-            });
+            .catch(() => this.showToast('Failed to copy to clipboard', 'error'));
     }
 
     copyShortUrl() {
-        const shortUrl = document.getElementById('shortUrlResult').textContent;
-        this.copyToClipboard(shortUrl);
+        this.copyToClipboard(document.getElementById('shortUrlResult').textContent);
     }
 
-    trackUrlClicks() {
-        // Check if we're accessing a shortened URL
-        const hash = window.location.hash.substring(1); // Remove the #
-        if (hash) {
-            // Find the URL with this alias
-            const urlData = this.urls.find(url => url.alias === hash);
-            if (urlData) {
-                // Increment click count
-                this.urlClicks[hash] = (this.urlClicks[hash] || 0) + 1;
-                urlData.clicks = this.urlClicks[hash];
-                this.totalClicks++;
-                
-                this.saveToStorage();
-                
-                // Redirect to original URL after 1 second delay
-                setTimeout(() => {
-                    window.location.href = urlData.originalUrl;
-                }, 1000);
-                
-                // Show redirect message with creator details
-                document.body.innerHTML = `
-                    <div class="redirect-message">
-                        <div class="redirect-content">
-                            <div class="redirect-header">
-                                <i class="fas fa-link"></i>
-                                <h2>Redirecting to ${this.truncateUrl(urlData.originalUrl, 50)}</h2>
-                            </div>
-                            
-                            <div class="redirect-animation">
-                                <div class="loading-spinner">
-                                    <div class="spinner-circle"></div>
-                                    <div class="spinner-text">Processing...</div>
-                                </div>
-                                <div class="redirect-progress">
-                                    <div class="progress-bar"></div>
-                                </div>
-                            </div>
-                            
-                            <div class="redirect-stats">
-                                <p><i class="fas fa-mouse-pointer"></i> Clicks tracked: <strong>${urlData.clicks}</strong></p>
-                                <p><i class="fas fa-clock"></i> Redirecting in <strong id="countdown">3</strong> seconds...</p>
-                            </div>
-                            
-                            <div class="creator-details">
-                                <div class="creator-header">
-                                    <i class="fas fa-user"></i>
-                                    <h3>Creator Details</h3>
-                                </div>
-                                <div class="creator-info">
-                                    <div class="creator-profile">
-                                        <div class="creator-name">Monir Hasan</div>
-                                        <div class="creator-title">Sales Manager & Affiliate Specialist</div>
-                                        <div class="creator-company">
-                                            <i class="fas fa-building"></i> iMonetizeIt Limited - Hong Kong
-                                        </div>
-                                    </div>
-                                    <div class="creator-links">
-                                        <a href="https://monirimonetizeit.com/about.php" target="_blank" class="creator-link">
-                                            <i class="fas fa-info-circle"></i> About Monir Hasan
-                                        </a>
-                                        <a href="https://imonetizeitbd.github.io/" target="_blank" class="creator-link">
-                                            <i class="fab fa-github"></i> GitHub Profile
-                                        </a>
-                                        <a href="https://www.linkedin.com/in/imonetizeitbd/" target="_blank" class="creator-link">
-                                            <i class="fab fa-linkedin"></i> LinkedIn
-                                        </a>
-                                    </div>
-                                </div>
-                                <div class="creator-quote">
-                                    <i class="fas fa-quote-left"></i>
-                                    <p>"Success is built through consistency, continuous learning, strong relationships, and the ability to adapt to change."</p>
-                                    <p class="quote-author">— Monir Hasan</p>
-                                </div>
-                            </div>
-                            
-                            <div class="imonetizeit-features">
-                                <div class="features-header">
-                                    <i class="fas fa-star"></i>
-                                    <h3>iMonetizeIt Features</h3>
-                                </div>
-                                <div class="features-list">
-                                    <div class="feature-item">
-                                        <i class="fas fa-chart-line"></i>
-                                        <span>SmartLink Technology</span>
-                                    </div>
-                                    <div class="feature-item">
-                                        <i class="fas fa-bullseye"></i>
-                                        <span>CPA Marketing</span>
-                                    </div>
-                                    <div class="feature-item">
-                                        <i class="fas fa-globe"></i>
-                                        <span>Global Traffic</span>
-                                    </div>
-                                    <div class="feature-item">
-                                        <i class="fas fa-shield-alt"></i>
-                                        <span>Traffic Verification</span>
-                                    </div>
-                                    <div class="feature-item">
-                                        <i class="fas fa-money-bill-wave"></i>
-                                        <span>High Payouts</span>
-                                    </div>
-                                    <div class="feature-item">
-                                        <i class="fas fa-headset"></i>
-                                        <span>24/7 Support</span>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="redirect-footer">
-                                <p>iMonetizeIt: Premium CPA & SmartLink Affiliate Network since 2018</p>
-                                <p>If redirect doesn't work, <a href="${urlData.originalUrl}" class="direct-link">click here</a></p>
-                            </div>
-                        </div>
-                    </div>
-                `;
-                
-                // Start countdown
-                let countdown = 3;
-                const countdownElement = document.getElementById('countdown');
-                const countdownInterval = setInterval(() => {
-                    countdown--;
-                    if (countdownElement) countdownElement.textContent = countdown;
-                    if (countdown <= 0) {
-                        clearInterval(countdownInterval);
-                        window.location.href = urlData.originalUrl;
-                    }
-                }, 1000);
-                
-                return;
-            }
-        }
+    /* ---------- export ---------- */
+    exportData() {
+        if (this.urls.length === 0) return this.showToast('Nothing to export yet', 'info');
+        const data = {
+            exportedAt: new Date().toISOString(),
+            domain: `${this.protocol}${this.baseDomain}`,
+            totalClicks: this.totalClicks,
+            urls: this.urls.map(u => ({ ...u, clicks: this.urlClicks[u.alias] || 0 }))
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `short-urls-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        this.showToast('Exported as JSON!', 'success');
     }
 
-    updateClickCounts() {
-        // Update click counts in UI
-        this.urls.forEach(url => {
-            url.clicks = this.urlClicks[url.alias] || 0;
-        });
+    /* ---------- redirect (short link opened) ---------- */
+    handleRedirect() {
+        const hash = decodeURIComponent(window.location.hash.substring(1));
+        if (!hash) return false;
+        const urlData = this.urls.find(u => u.alias === hash);
+        if (!urlData) return false;
+
+        this.urlClicks[hash] = (this.urlClicks[hash] || 0) + 1;
+        urlData.clicks = this.urlClicks[hash];
+        this.totalClicks++;
         this.saveToStorage();
+
+        const safeUrl = this.escapeHtml(urlData.originalUrl);
+        document.body.innerHTML = `
+            <div class="bg-glow bg-glow-1"></div>
+            <div class="bg-glow bg-glow-2"></div>
+            <div class="redirect-message">
+                <div class="redirect-content">
+                    <div class="redirect-header">
+                        <i class="fas fa-link"></i>
+                        <h2>Redirecting to<br><small>${this.escapeHtml(this.truncateUrl(urlData.originalUrl, 60))}</small></h2>
+                    </div>
+                    <div class="spinner-circle"></div>
+                    <div class="redirect-progress"><div class="progress-bar"></div></div>
+                    <div class="redirect-stats">
+                        <p><i class="fas fa-mouse-pointer"></i> Clicks: <strong>${urlData.clicks}</strong></p>
+                        <p><i class="fas fa-clock"></i> Redirecting in <strong id="countdown">3</strong>s…</p>
+                    </div>
+                    <a href="${safeUrl}" class="direct-link"><i class="fas fa-arrow-right"></i> Go now</a>
+                    <div class="redirect-footer">
+                        <p>Short-Url by <strong>Monir Hasan</strong> · iMonetizeIt Affiliate Network</p>
+                    </div>
+                </div>
+            </div>`;
+
+        let countdown = 3;
+        const el = document.getElementById('countdown');
+        const timer = setInterval(() => {
+            countdown--;
+            if (el) el.textContent = countdown;
+            if (countdown <= 0) {
+                clearInterval(timer);
+                window.location.href = urlData.originalUrl;
+            }
+        }, 1000);
+        return true;
     }
 
-    clearFields() {
-        document.getElementById('originalUrl').value = '';
-        document.getElementById('customAlias').value = '';
-        document.getElementById('affiliateCode').value = '';
-        document.getElementById('resultSection').classList.add('hidden');
-        this.showToast('Fields cleared', 'info');
-    }
-
+    /* ---------- domain modal ---------- */
     showDomainModal() {
         document.getElementById('domainModal').classList.remove('hidden');
         document.getElementById('domainInput').value = this.baseDomain;
@@ -386,167 +351,128 @@ class UrlShortener {
     }
 
     hideDomainModal() {
-        document.getElementById('domainModal').classList.add('hidden');
+        document.getElementById('domainModal')?.classList.add('hidden');
     }
 
     saveDomain() {
-        const newDomain = document.getElementById('domainInput').value.trim();
+        const newDomain = document.getElementById('domainInput').value.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
         const newProtocol = document.getElementById('protocolSelect').value;
-        
-        if (!newDomain) {
-            this.showToast('Please enter a domain', 'error');
-            return;
-        }
-        
+        if (!newDomain) return this.showToast('Please enter a domain', 'error');
+
         this.baseDomain = newDomain;
         this.protocol = newProtocol;
-        
-        // Update all existing URLs
-        this.urls.forEach(url => {
-            url.shortUrl = `${this.protocol}${this.baseDomain}/${url.alias}`;
-        });
-        
+        localStorage.setItem('baseDomain', newDomain);
+        localStorage.setItem('protocol', newProtocol);
+
+        this.urls.forEach(u => { u.shortUrl = `${this.protocol}${this.baseDomain}/#${u.alias}`; });
         this.saveToStorage();
-        
-        // Update UI
-        document.getElementById('currentDomain').textContent = `${this.protocol}${this.baseDomain}/`;
-        this.loadHistory();
+        this.renderAll();
         this.hideDomainModal();
-        
         this.showToast('Domain updated successfully!', 'success');
     }
 
+    /* ---------- storage & stats ---------- */
     saveToStorage() {
         localStorage.setItem('shortUrls', JSON.stringify(this.urls));
-        localStorage.setItem('totalClicks', this.totalClicks.toString());
+        localStorage.setItem('totalClicks', String(this.totalClicks));
         localStorage.setItem('urlClicks', JSON.stringify(this.urlClicks));
     }
 
     updateStats() {
-        document.getElementById('totalUrls').textContent = this.urls.length;
-        document.getElementById('totalClicks').textContent = this.totalClicks;
-    }
+        const totalUrls = this.urls.length;
+        const avg = totalUrls ? (this.totalClicks / totalUrls).toFixed(1) : 0;
+        const top = Math.max(0, ...this.urls.map(u => this.urlClicks[u.alias] || 0));
 
-    initCharts() {
-        this.generateTopUrls();
-        this.updateQuickStats();
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('totalUrls', totalUrls);
+        set('totalClicks', this.totalClicks);
+        set('totalUrlsStat', totalUrls);
+        set('totalClicksStat', this.totalClicks);
+        set('avgClicksStat', avg);
+        set('topClicksStat', top);
     }
 
     generateTopUrls() {
-        const topUrlsContainer = document.getElementById('topUrlsList');
-        
-        // Sort URLs by clicks (descending)
-        const sortedUrls = [...this.urls].sort((a, b) => {
-            const clicksA = this.urlClicks[a.alias] || 0;
-            const clicksB = this.urlClicks[b.alias] || 0;
-            return clicksB - clicksA;
-        });
-        
-        // Take top 5
-        const top5Urls = sortedUrls.slice(0, 5);
-        
-        if (top5Urls.length === 0) {
-            topUrlsContainer.innerHTML = `
+        const container = document.getElementById('topUrlsList');
+        const sorted = [...this.urls].sort((a, b) =>
+            (this.urlClicks[b.alias] || 0) - (this.urlClicks[a.alias] || 0)
+        ).slice(0, 5);
+
+        if (sorted.length === 0) {
+            container.innerHTML = `
                 <div class="no-data-small">
                     <i class="fas fa-chart-bar"></i>
                     <p>No clicks tracked yet</p>
-                </div>
-            `;
+                </div>`;
             return;
         }
-        
-        topUrlsContainer.innerHTML = top5Urls.map(url => `
+
+        const maxClicks = Math.max(1, this.urlClicks[sorted[0].alias] || 0);
+        container.innerHTML = sorted.map((url, i) => {
+            const clicks = this.urlClicks[url.alias] || 0;
+            return `
             <div class="top-url-item">
+                <div class="top-url-rank">${i + 1}</div>
                 <div class="top-url-info">
-                    <div class="top-url-alias">${url.alias}</div>
-                    <div class="top-url-original">${this.truncateUrl(url.originalUrl, 30)}</div>
+                    <div class="top-url-alias">/${this.escapeHtml(url.alias)}</div>
+                    <div class="top-url-original">${this.escapeHtml(this.truncateUrl(url.originalUrl, 45))}</div>
                 </div>
-                <div class="top-url-clicks">
-                    <i class="fas fa-mouse-pointer"></i>
-                    <strong>${this.urlClicks[url.alias] || 0}</strong>
-                </div>
-            </div>
-        `).join('');
+                <div class="top-url-bar"><div class="top-url-bar-fill" style="width:${(clicks / maxClicks) * 100}%"></div></div>
+                <div class="top-url-clicks"><i class="fas fa-mouse-pointer"></i>${clicks}</div>
+            </div>`;
+        }).join('');
     }
 
-    updateQuickStats() {
-        const totalUrls = this.urls.length;
-        const totalClicks = this.totalClicks;
-        const avgClicks = totalUrls > 0 ? (totalClicks / totalUrls).toFixed(1) : 0;
-        
-        document.getElementById('totalUrlsStat').textContent = totalUrls;
-        document.getElementById('totalClicksStat').textContent = totalClicks;
-        document.getElementById('avgClicksStat').textContent = avgClicks;
-    }
-
+    /* ---------- actions ---------- */
     viewDetails(urlId) {
-        const urlData = this.urls.find(url => url.id === urlId);
-        if (!urlData) return;
-        
-        const details = `
-            Original URL: ${urlData.originalUrl}
-            Short URL: ${urlData.shortUrl}
-            Alias: ${urlData.alias}
-            Affiliate Code: ${urlData.affiliateCode || 'None'}
-            Created: ${this.formatDate(urlData.created)}
-            Total Clicks: ${urlData.clicks}
-            Tracking: ${urlData.trackingEnabled ? 'Enabled' : 'Disabled'}
-        `;
-        
-        alert(`URL Details:\n\n${details}`);
-    }
+        const u = this.urls.find(x => x.id === urlId);
+        if (!u) return;
+        alert(`URL Details
 
-    showAnalytics(urlId) {
-        const urlData = this.urls.find(url => url.id === urlId);
-        if (!urlData) return;
-        
-        this.showToast(`Showing analytics for ${urlData.alias}`, 'info');
-        // In a real app, this would show detailed analytics modal
+Original URL: ${u.originalUrl}
+Short URL: ${u.shortUrl}
+Alias: ${u.alias}
+Affiliate Code: ${u.affiliateCode || 'None'}
+Created: ${this.formatDate(u.created)}
+Total Clicks: ${this.urlClicks[u.alias] || 0}
+Tracking: ${u.trackingEnabled ? 'Enabled' : 'Disabled'}`);
     }
 
     deleteUrl(urlId) {
         if (!confirm('Are you sure you want to delete this URL?')) return;
-        
-        const index = this.urls.findIndex(url => url.id === urlId);
-        if (index !== -1) {
-            const deletedUrl = this.urls[index];
-            this.totalClicks -= deletedUrl.clicks;
-            this.urls.splice(index, 1);
-            this.saveToStorage();
-            this.loadHistory();
-            this.updateStats();
-            this.showToast('URL deleted successfully', 'success');
-        }
+        const index = this.urls.findIndex(u => u.id === urlId);
+        if (index === -1) return;
+        const [deleted] = this.urls.splice(index, 1);
+        this.totalClicks = Math.max(0, this.totalClicks - (this.urlClicks[deleted.alias] || 0));
+        delete this.urlClicks[deleted.alias];
+        this.saveToStorage();
+        this.renderAll();
+        this.showToast('URL deleted', 'success');
     }
 
+    clearFields() {
+        ['originalUrl', 'customAlias', 'affiliateCode'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        document.getElementById('resultSection').classList.add('hidden');
+        this.showToast('Fields cleared', 'info');
+    }
+
+    /* ---------- toast ---------- */
     showToast(message, type = 'info') {
-        // Remove existing toast
-        const existingToast = document.querySelector('.toast');
-        if (existingToast) existingToast.remove();
-        
-        // Create new toast
+        document.querySelector('.toast')?.remove();
+        const icons = { success: 'fa-circle-check', error: 'fa-circle-exclamation', info: 'fa-circle-info' };
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
-        toast.innerHTML = `
-            <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
-            <span>${message}</span>
-        `;
-        
+        toast.innerHTML = `<i class="fas ${icons[type]}"></i><span>${this.escapeHtml(message)}</span>`;
         document.body.appendChild(toast);
-        
-        // Show toast
-        setTimeout(() => toast.classList.add('show'), 10);
-        
-        // Hide toast after 3 seconds
+        requestAnimationFrame(() => toast.classList.add('show'));
         setTimeout(() => {
             toast.classList.remove('show');
-            setTimeout(() => toast.remove(), 300);
+            setTimeout(() => toast.remove(), 350);
         }, 3000);
     }
 }
 
-// Initialize the application
 const shortener = new UrlShortener();
-
-// Make shortener available globally for inline onclick handlers
 window.shortener = shortener;
