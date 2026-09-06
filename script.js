@@ -6,7 +6,7 @@
 
 class UrlShortener {
     constructor() {
-        this.baseDomain = localStorage.getItem('baseDomain') || 'imonetizeitbd.github.io/Short-Url';
+        this.baseDomain = localStorage.getItem('baseDomain') || 'xn--qeiqeiq9hq9h.rent-girls.online/';
         this.protocol = localStorage.getItem('protocol') || 'https://';
         this.urls = JSON.parse(localStorage.getItem('shortUrls')) || [];
         this.totalClicks = parseInt(localStorage.getItem('totalClicks')) || 0;
