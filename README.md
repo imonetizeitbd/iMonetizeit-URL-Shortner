@@ -2,7 +2,7 @@
 
 **Live Free URL Shortener:** [https://rent-girls.online/](https://rent-girls.online/)
 
-A fast, database-free, client-side URL shortener built for **iMonetizeIt Affiliate Network**, SmartLink, and CPA campaigns. Supports custom aliases, emoji/punycode domains, QR code generation, visit tracking, and zero hosting cost.
+A fast, database-free, client-side URL shortener built for affiliate, SmartLink, and CPA campaigns. Supports custom aliases, emoji/punycode domains, QR code generation, local visit tracking, and zero hosting cost.
 
 **Author & Branding:** [Monir Hasan](https://monirimonetizeit.com) ([@imonetizeitbd](https://github.com/imonetizeitbd))
 
@@ -10,19 +10,22 @@ A fast, database-free, client-side URL shortener built for **iMonetizeIt Affilia
 
 ## Features
 
-- **100% Free & Database-Free:** Runs directly in the browser using `localStorage`—no server or database maintenance needed.
+- **100% Free & Database-Free:** Runs directly in the browser using `localStorage` — no server or database maintenance needed.
 - **Custom Domain & Emoji Support:** Works with custom and punycode emoji domains (e.g., `https://rent-girls.online/`).
 - **Custom URL Aliases:** Create clean custom slugs or generate random aliases instantly.
-- **Affiliate & CPA Tracking:** Built-in support for affiliate codes and campaign links.
-- **Click Analytics & History:** Track click counts, visit history, and copy shortened links with one click.
+- **Affiliate & CPA Campaign Links:** Built-in support for affiliate codes and campaign links.
+- **Local Click Tracking & History:** Track click counts and visit history **on the current browser only** (stored in `localStorage`). Note: this is local-only tracking and does not track clicks from other users or devices.
 - **QR Code Ready:** Generate scannable QR codes for shortened URLs.
+- **One-Click Copy:** Copy shortened links instantly.
+
+> **Important Note on Analytics:** Because this tool is 100% client-side with no backend, click counts and visit history are stored only in the browser where the link was created. They are **not** global analytics and will not reflect clicks from visitors on other devices. For real cross-device analytics, a backend or third-party tracker is required.
 
 ---
 
 ## Live Demo
 
 Try the free URL shortener now:
-- **Live Site:** [https://rent-girls.online/](https://rent-girls.online/)
+- **Live Site:** https://rent-girls.online
 
 ---
 
@@ -38,37 +41,3 @@ iMonetizeit-URL-Shortner/
 ├── robots.txt          # Search engine crawling rules
 ├── sitemap.xml         # SEO sitemap
 └── README.md           # Documentation
-```
-
----
-
-## Quick Setup (Local or GitHub Pages)
-
-### Option 1: GitHub Pages (Free Hosting)
-1. Fork this repository: [imonetizeitbd/iMonetizeit-URL-Shortner](https://github.com/imonetizeitbd/iMonetizeit-URL-Shortner)
-2. Go to **Settings → Pages**
-3. Select **Source: GitHub Actions** (or `main` branch) and save.
-4. Set your custom domain in the `CNAME` file (e.g., `rent-girls.online`).
-
-### Option 2: Run Locally
-```bash
-git clone [https://github.com/imonetizeitbd/iMonetizeit-URL-Shortner.git](https://github.com/imonetizeitbd/iMonetizeit-URL-Shortner.git)
-cd iMonetizeit-URL-Shortner
-```
-Then open `index.html` in any web browser.
-
----
-
-## Author & Connect
-
-**Md. Monir Hasan (Monir iMonetizeIt)**
-- Live Tool: [https://rent-girls.online/](https://rent-girls.online/)
-- Portfolio: [https://monirimonetizeit.com](https://monirimonetizeit.com)
-- GitHub: [@imonetizeitbd](https://github.com/imonetizeitbd)
-- Email: ovimanerinku@gmail.com
-
----
-
-## License
-
-MIT License — Copyright (c) 2026 Monir Hasan
